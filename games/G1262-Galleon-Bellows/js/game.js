@@ -10,6 +10,7 @@ import { InputHandler } from './systems/InputHandler.js';
 import { AirPressureSystem } from './systems/AirPressureSystem.js';
 import { HearthSystem } from './systems/HearthSystem.js';
 import { Level1 } from './levels/Level1.js';
+import { Level2 } from './levels/Level2.js';
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -26,6 +27,9 @@ let bellowsActivationCount = 0;
 
 const airPressureSystem = new AirPressureSystem(24, 0, 100);
 const level1 = new Level1();
+const level2 = new Level2();
+let currentLevel = level1;
+let levelTransitionTimer = 0;
 
 const pressureDisplay = document.getElementById('pressure-display');
 const hearthTempBar = document.getElementById('hearth-temp-bar');
@@ -110,16 +114,32 @@ function togglePause() {
   if (pauseBtn) pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
 }
 
+function startLevel2() {
+  currentLevel = level2;
+  level2.reset();
+  airPressureSystem.reset(20);
+  airBladder.pressure = 0.65;
+  forgeHearthLeft.temperature = 0.48;
+  forgeHearthRight.temperature = 0.45;
+  cannonBallast.speed = 95;
+  hearthSystem.coolingRate = 0.048;
+}
+
 function restartGame() {
   elapsedTime = 0;
   score = 0;
   bellowsActivationCount = 0;
+  levelTransitionTimer = 0;
   conveyor.direction = 1;
+  cannonBallast.speed = 65;
+  hearthSystem.coolingRate = 0.035;
   airPressureSystem.reset(24);
   airBladder.pressure = 0.7;
   forgeHearthLeft.temperature = 0.62;
   forgeHearthRight.temperature = 0.58;
   level1.reset();
+  level2.reset();
+  currentLevel = level1;
   isRunning = true;
   isPaused = false;
   if (pauseBtn) pauseBtn.textContent = 'Pause';
@@ -182,17 +202,34 @@ function update(dt) {
   airPressureSystem.update(dt, null);
   hearthSystem.update(dt, airPressureSystem);
 
-  const justCompleted = level1.update(dt, hearthSystem);
-  if (justCompleted) {
-    score += 250;
+  // Update current level & handle Level 1 -> Level 2 transition
+  if (currentLevel === level1) {
+    const justCompleted = level1.update(dt, hearthSystem);
+    if (justCompleted) {
+      score += 250;
+      levelTransitionTimer = 1.5;
+    }
+    if (level1.completed && levelTransitionTimer > 0) {
+      levelTransitionTimer -= dt;
+      if (levelTransitionTimer <= 0) {
+        startLevel2();
+      }
+    }
+  } else {
+    const result = level2.update(dt, hearthSystem);
+    if (result === 'won') {
+      score += 500;
+    }
   }
 
   // Sync HUD telemetry
-  if (levelDisplay) levelDisplay.textContent = level1.name;
+  if (levelDisplay) levelDisplay.textContent = currentLevel.name;
   if (scoreDisplay) scoreDisplay.textContent = `${score}`;
   if (timerDisplay) {
-    const mins = String(Math.floor(elapsedTime / 60)).padStart(2, '0');
-    const secs = String(Math.floor(elapsedTime % 60)).padStart(2, '0');
+    const displaySeconds =
+      currentLevel === level2 ? Math.ceil(level2.timeRemaining) : Math.floor(elapsedTime);
+    const mins = String(Math.floor(displaySeconds / 60)).padStart(2, '0');
+    const secs = String(displaySeconds % 60).padStart(2, '0');
     timerDisplay.textContent = `${mins}:${secs}`;
   }
   if (pressureDisplay) {
@@ -237,8 +274,8 @@ function render() {
     entity.draw(ctx);
   }
 
-  // Draw Level 1 tutorial overlay & completion progress
-  level1.drawOverlay(ctx, LOGICAL_WIDTH);
+  // Draw active level overlay & completion progress
+  currentLevel.drawOverlay(ctx, LOGICAL_WIDTH);
 
   // Draw bellows-to-conveyor reversal counter
   const cycleCount = bellowsActivationCount % 3;
