@@ -8,6 +8,17 @@ export class AirBladder {
     this.height = height;
     this.pressure = pressure; // 0.0 to 1.0
     this.pulsePhase = 0;
+    this.isSelected = false;
+  }
+
+  containsPoint(px, py) {
+    const dx = (px - this.x) / (this.width * 0.6);
+    const dy = (py - this.y) / (this.height * 0.6);
+    return dx * dx + dy * dy <= 1;
+  }
+
+  activate() {
+    this.pressure = this.pressure >= 0.95 ? 0.3 : Math.min(1, this.pressure + 0.2);
   }
 
   update(dt) {
@@ -52,6 +63,15 @@ export class AirBladder {
     ctx.strokeStyle = '#e0b370';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(cx - 10, cy - h / 2 - 8, 20, 10);
+
+    if (this.isSelected) {
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, w / 2 + 8, h / 2 + 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     ctx.restore();
   }

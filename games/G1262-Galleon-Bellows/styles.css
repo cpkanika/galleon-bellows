@@ -230,6 +230,23 @@ body {
   height: auto;
 }
 
+#controls-guide {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  background: rgba(16, 10, 7, 0.75);
+  border: 1px solid var(--brass-dark);
+  border-radius: 6px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+#controls-guide strong {
+  color: var(--brass-light);
+}
+
 @media (max-width: 600px) {
   #game-container {
     padding: 12px;

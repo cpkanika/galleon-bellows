@@ -6,6 +6,7 @@ import { RiggingBellows } from './entities/RiggingBellows.js';
 import { ForgeHearth } from './entities/ForgeHearth.js';
 import { Conveyor } from './entities/Conveyor.js';
 import { CannonBallast } from './entities/CannonBallast.js';
+import { InputHandler } from './systems/InputHandler.js';
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -40,6 +41,34 @@ const dynamicEntities = [
   conveyor,
   cannonBallast,
 ];
+
+const interactiveEntities = [airBladder, riggingBellows];
+let selectedIndex = 0;
+interactiveEntities[selectedIndex].isSelected = true;
+
+function selectEntity(index) {
+  interactiveEntities.forEach((entity, i) => {
+    entity.isSelected = i === index;
+  });
+  selectedIndex = index;
+}
+
+new InputHandler(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT, {
+  onCanvasClick(x, y) {
+    const clickedIndex = interactiveEntities.findIndex((entity) => entity.containsPoint(x, y));
+    if (clickedIndex !== -1) {
+      selectEntity(clickedIndex);
+      interactiveEntities[clickedIndex].activate();
+    }
+  },
+  onSelectNext(step) {
+    const next = (selectedIndex + step + interactiveEntities.length) % interactiveEntities.length;
+    selectEntity(next);
+  },
+  onActivateSelected() {
+    interactiveEntities[selectedIndex].activate();
+  },
+});
 
 function resizeCanvas() {
   const dpr = window.devicePixelRatio || 1;

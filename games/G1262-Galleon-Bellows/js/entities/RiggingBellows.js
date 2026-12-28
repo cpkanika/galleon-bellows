@@ -8,11 +8,30 @@ export class RiggingBellows {
     this.height = height;
     this.compression = 0.25; // 0 (open) to 1 (compressed)
     this.pumpPhase = 0;
+    this.isSelected = false;
+    this.manualPumpBoost = 0;
+  }
+
+  containsPoint(px, py) {
+    return (
+      px >= this.x - this.width / 2 &&
+      px <= this.x + this.width / 2 &&
+      py >= this.y - this.height / 2 &&
+      py <= this.y + this.height / 2
+    );
+  }
+
+  activate() {
+    this.manualPumpBoost = 0.55;
   }
 
   update(dt) {
     this.pumpPhase += dt * 2;
-    this.compression = 0.25 + (Math.sin(this.pumpPhase) * 0.5 + 0.5) * 0.35;
+    this.manualPumpBoost = Math.max(0, this.manualPumpBoost - dt * 1.8);
+    this.compression = Math.min(
+      1,
+      0.25 + (Math.sin(this.pumpPhase) * 0.5 + 0.5) * 0.25 + this.manualPumpBoost
+    );
   }
 
   draw(ctx) {
@@ -49,6 +68,13 @@ export class RiggingBellows {
     ctx.fillStyle = '#b08046';
     ctx.fillRect(rightX - 18, this.y - 7, 22, 14);
     ctx.strokeRect(rightX - 18, this.y - 7, 22, 14);
+
+    if (this.isSelected) {
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(leftX - 6, this.y - this.height / 2 - 10, this.width + 12, this.height + 20);
+    }
 
     ctx.restore();
   }
