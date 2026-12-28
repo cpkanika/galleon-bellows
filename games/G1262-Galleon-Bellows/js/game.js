@@ -16,6 +16,11 @@ const ctx = canvas.getContext('2d');
 
 let lastTimestamp = 0;
 let elapsedTime = 0;
+let airPressurePsi = 24;
+
+const pressureDisplay = document.getElementById('pressure-display');
+const hearthTempBar = document.getElementById('hearth-temp-bar');
+const hearthTempDisplay = document.getElementById('hearth-temp-display');
 
 // Ambient underwater bubbles
 const bubbles = Array.from({ length: 18 }, (_, i) => ({
@@ -53,12 +58,23 @@ function selectEntity(index) {
   selectedIndex = index;
 }
 
+function activateEntity(entity) {
+  if (entity === riggingBellows) {
+    const generatedPsi = riggingBellows.activate(airBladder, forgeHearth);
+    if (generatedPsi > 0) {
+      airPressurePsi = Math.min(100, airPressurePsi + generatedPsi);
+    }
+  } else {
+    entity.activate();
+  }
+}
+
 new InputHandler(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT, {
   onCanvasClick(x, y) {
     const clickedIndex = interactiveEntities.findIndex((entity) => entity.containsPoint(x, y));
     if (clickedIndex !== -1) {
       selectEntity(clickedIndex);
-      interactiveEntities[clickedIndex].activate();
+      activateEntity(interactiveEntities[clickedIndex]);
     }
   },
   onSelectNext(step) {
@@ -66,7 +82,7 @@ new InputHandler(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT, {
     selectEntity(next);
   },
   onActivateSelected() {
-    interactiveEntities[selectedIndex].activate();
+    activateEntity(interactiveEntities[selectedIndex]);
   },
 });
 
@@ -90,6 +106,22 @@ function update(dt) {
 
   for (const entity of dynamicEntities) {
     entity.update(dt);
+  }
+
+  // Natural pressure bleed & hearth cooling
+  airPressurePsi = Math.max(0, airPressurePsi - dt * 2.5);
+  forgeHearth.temperature = Math.max(0.1, forgeHearth.temperature - dt * 0.03);
+
+  // Sync HUD telemetry
+  if (pressureDisplay) {
+    pressureDisplay.textContent = `${Math.round(airPressurePsi)} PSI`;
+  }
+  const tempPercent = Math.round(forgeHearth.temperature * 100);
+  if (hearthTempBar) {
+    hearthTempBar.style.width = `${tempPercent}%`;
+  }
+  if (hearthTempDisplay) {
+    hearthTempDisplay.textContent = `${tempPercent}°C`;
   }
 }
 

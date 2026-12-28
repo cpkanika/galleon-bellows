@@ -10,6 +10,7 @@ export class RiggingBellows {
     this.pumpPhase = 0;
     this.isSelected = false;
     this.manualPumpBoost = 0;
+    this.insufficientFlash = 0;
   }
 
   containsPoint(px, py) {
@@ -21,13 +22,25 @@ export class RiggingBellows {
     );
   }
 
-  activate() {
+  activate(airBladder, forgeHearth) {
+    if (airBladder && airBladder.pressure < 0.25) {
+      this.insufficientFlash = 0.4;
+      return 0; // Insufficient air in bladder
+    }
+    if (airBladder) {
+      airBladder.pressure = Math.max(0, airBladder.pressure - 0.25);
+    }
+    if (forgeHearth) {
+      forgeHearth.temperature = Math.min(1, forgeHearth.temperature + 0.18);
+    }
     this.manualPumpBoost = 0.55;
+    return 18; // Generated PSI
   }
 
   update(dt) {
     this.pumpPhase += dt * 2;
     this.manualPumpBoost = Math.max(0, this.manualPumpBoost - dt * 1.8);
+    this.insufficientFlash = Math.max(0, this.insufficientFlash - dt);
     this.compression = Math.min(
       1,
       0.25 + (Math.sin(this.pumpPhase) * 0.5 + 0.5) * 0.25 + this.manualPumpBoost
@@ -70,7 +83,7 @@ export class RiggingBellows {
     ctx.strokeRect(rightX - 18, this.y - 7, 22, 14);
 
     if (this.isSelected) {
-      ctx.strokeStyle = '#ffd166';
+      ctx.strokeStyle = this.insufficientFlash > 0 ? '#e63946' : '#ffd166';
       ctx.lineWidth = 3;
       ctx.setLineDash([6, 4]);
       ctx.strokeRect(leftX - 6, this.y - this.height / 2 - 10, this.width + 12, this.height + 20);
