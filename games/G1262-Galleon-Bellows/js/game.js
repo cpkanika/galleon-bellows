@@ -112,7 +112,7 @@ function syncHud() {
     const displaySeconds =
       currentLevel === level2 ? Math.ceil(level2.timeRemaining) : Math.floor(elapsedTime);
     const mins = String(Math.floor(displaySeconds / 60)).padStart(2, '0');
-    const secs = String(displaySeconds % 60)).padStart(2, '0');
+    const secs = String(displaySeconds % 60).padStart(2, '0');
     timerDisplay.textContent = `${mins}:${secs}`;
   }
   if (pressureDisplay) {
