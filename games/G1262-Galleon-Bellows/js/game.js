@@ -9,6 +9,7 @@ import { CannonBallast } from './entities/CannonBallast.js';
 import { InputHandler } from './systems/InputHandler.js';
 import { AirPressureSystem } from './systems/AirPressureSystem.js';
 import { HearthSystem } from './systems/HearthSystem.js';
+import { CollisionSystem } from './systems/CollisionSystem.js';
 import { Level1 } from './levels/Level1.js';
 import { Level2 } from './levels/Level2.js';
 
@@ -26,6 +27,7 @@ let score = 0;
 let bellowsActivationCount = 0;
 
 const airPressureSystem = new AirPressureSystem(24, 0, 100);
+const collisionSystem = new CollisionSystem();
 const level1 = new Level1();
 const level2 = new Level2();
 let currentLevel = level1;
@@ -198,7 +200,8 @@ function update(dt) {
     }
   }
 
-  // Update air pressure & linked hearth temperatures
+  // Update air pressure, collisions & linked hearth temperatures
+  collisionSystem.checkBallastConveyor(cannonBallast, conveyor);
   airPressureSystem.update(dt, null);
   hearthSystem.update(dt, airPressureSystem);
 
