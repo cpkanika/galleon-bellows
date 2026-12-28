@@ -8,17 +8,46 @@
 </head>
 <body>
   <div id="game-container">
-    <header id="hud">
-      <h1>G1262: Galleon Bellows</h1>
-      <div id="status-bar">
-        <span id="score">Score: 0</span>
-        <span id="wind">Wind: Steady</span>
+    <header id="hud-header">
+      <div class="title-group">
+        <h1>G1262: Galleon Bellows</h1>
+        <span id="level-display" class="badge">Level 1: Calm Harbor</span>
+      </div>
+
+      <div id="controls" role="toolbar" aria-label="Game controls">
+        <button id="start-btn" type="button" class="btn btn-primary">Start</button>
+        <button id="pause-btn" type="button" class="btn">Pause</button>
+        <button id="restart-btn" type="button" class="btn">Restart</button>
       </div>
     </header>
-    <main>
-      <canvas id="game-canvas" width="960" height="540"></canvas>
+
+    <section id="telemetry-bar" aria-label="Game status">
+      <div class="stat-card">
+        <span class="stat-label">Score</span>
+        <span id="score-display" class="stat-value">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Timer</span>
+        <span id="timer-display" class="stat-value">00:00</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Air Pressure</span>
+        <span id="pressure-display" class="stat-value">0 PSI</span>
+      </div>
+      <div class="stat-card hearth-card">
+        <span class="stat-label">Hearth Temp</span>
+        <div class="hearth-meter" role="progressbar" aria-label="Hearth temperature" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <div id="hearth-temp-bar" class="hearth-fill" style="width: 50%;"></div>
+        </div>
+        <span id="hearth-temp-display" class="stat-value">50°C</span>
+      </div>
+    </section>
+
+    <main id="canvas-wrapper">
+      <canvas id="game-canvas" width="960" height="540" aria-label="Galleon Bellows game canvas"></canvas>
     </main>
   </div>
+
   <script type="module" src="js/game.js"></script>
 </body>
 </html>
