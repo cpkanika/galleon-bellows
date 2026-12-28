@@ -171,7 +171,11 @@ function update(dt) {
   }
 
   for (const entity of dynamicEntities) {
-    entity.update(dt);
+    if (entity === cannonBallast) {
+      entity.update(dt, [airBladder, riggingBellows, forgeHearthLeft, forgeHearthRight]);
+    } else {
+      entity.update(dt);
+    }
   }
 
   // Update air pressure & linked hearth temperatures
