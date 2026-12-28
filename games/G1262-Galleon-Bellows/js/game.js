@@ -9,6 +9,7 @@ import { CannonBallast } from './entities/CannonBallast.js';
 import { InputHandler } from './systems/InputHandler.js';
 import { AirPressureSystem } from './systems/AirPressureSystem.js';
 import { HearthSystem } from './systems/HearthSystem.js';
+import { Level1 } from './levels/Level1.js';
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -18,11 +19,22 @@ const ctx = canvas.getContext('2d');
 
 let lastTimestamp = 0;
 let elapsedTime = 0;
+let isRunning = false;
+let isPaused = false;
+let score = 0;
+
 const airPressureSystem = new AirPressureSystem(24, 0, 100);
+const level1 = new Level1();
 
 const pressureDisplay = document.getElementById('pressure-display');
 const hearthTempBar = document.getElementById('hearth-temp-bar');
 const hearthTempDisplay = document.getElementById('hearth-temp-display');
+const scoreDisplay = document.getElementById('score-display');
+const timerDisplay = document.getElementById('timer-display');
+const levelDisplay = document.getElementById('level-display');
+const startBtn = document.getElementById('start-btn');
+const pauseBtn = document.getElementById('pause-btn');
+const restartBtn = document.getElementById('restart-btn');
 
 // Ambient underwater bubbles
 const bubbles = Array.from({ length: 18 }, (_, i) => ({
@@ -65,19 +77,54 @@ function selectEntity(index) {
 }
 
 function activateEntity(entity) {
+  if (!isRunning || isPaused) return;
+
   if (entity === riggingBellows) {
     const generatedPsi = riggingBellows.activate(airBladder, null);
     if (generatedPsi > 0) {
       airPressureSystem.addPressure(generatedPsi);
       hearthSystem.supplyBurst(0.14);
+      level1.onBellowsPumped();
+      score += 10;
     }
   } else {
     entity.activate();
+    level1.onBladderActivated();
   }
 }
 
+function startGame() {
+  isRunning = true;
+  isPaused = false;
+  if (pauseBtn) pauseBtn.textContent = 'Pause';
+}
+
+function togglePause() {
+  if (!isRunning) return;
+  isPaused = !isPaused;
+  if (pauseBtn) pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
+}
+
+function restartGame() {
+  elapsedTime = 0;
+  score = 0;
+  airPressureSystem.reset(24);
+  airBladder.pressure = 0.7;
+  forgeHearthLeft.temperature = 0.62;
+  forgeHearthRight.temperature = 0.58;
+  level1.reset();
+  isRunning = true;
+  isPaused = false;
+  if (pauseBtn) pauseBtn.textContent = 'Pause';
+}
+
+startBtn?.addEventListener('click', startGame);
+pauseBtn?.addEventListener('click', togglePause);
+restartBtn?.addEventListener('click', restartGame);
+
 new InputHandler(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT, {
   onCanvasClick(x, y) {
+    if (!isRunning) startGame();
     const clickedIndex = interactiveEntities.findIndex((entity) => entity.containsPoint(x, y));
     if (clickedIndex !== -1) {
       selectEntity(clickedIndex);
@@ -89,8 +136,11 @@ new InputHandler(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT, {
     selectEntity(next);
   },
   onActivateSelected() {
+    if (!isRunning) startGame();
     activateEntity(interactiveEntities[selectedIndex]);
   },
+  onTogglePause: togglePause,
+  onRestart: restartGame,
 });
 
 function resizeCanvas() {
@@ -101,6 +151,8 @@ function resizeCanvas() {
 }
 
 function update(dt) {
+  if (!isRunning || isPaused) return;
+
   elapsedTime += dt;
 
   for (const b of bubbles) {
@@ -119,7 +171,19 @@ function update(dt) {
   airPressureSystem.update(dt, null);
   hearthSystem.update(dt, airPressureSystem);
 
+  const justCompleted = level1.update(dt, hearthSystem);
+  if (justCompleted) {
+    score += 250;
+  }
+
   // Sync HUD telemetry
+  if (levelDisplay) levelDisplay.textContent = level1.name;
+  if (scoreDisplay) scoreDisplay.textContent = `${score}`;
+  if (timerDisplay) {
+    const mins = String(Math.floor(elapsedTime / 60)).padStart(2, '0');
+    const secs = String(Math.floor(elapsedTime % 60)).padStart(2, '0');
+    timerDisplay.textContent = `${mins}:${secs}`;
+  }
   if (pressureDisplay) {
     pressureDisplay.textContent = `${airPressureSystem.getDisplayValue()} PSI`;
   }
@@ -161,6 +225,9 @@ function render() {
   for (const entity of dynamicEntities) {
     entity.draw(ctx);
   }
+
+  // Draw Level 1 tutorial overlay & completion progress
+  level1.drawOverlay(ctx, LOGICAL_WIDTH);
 }
 
 function gameLoop(timestamp) {
