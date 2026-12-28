@@ -22,6 +22,7 @@ let elapsedTime = 0;
 let isRunning = false;
 let isPaused = false;
 let score = 0;
+let bellowsActivationCount = 0;
 
 const airPressureSystem = new AirPressureSystem(24, 0, 100);
 const level1 = new Level1();
@@ -86,6 +87,10 @@ function activateEntity(entity) {
       hearthSystem.supplyBurst(0.14);
       level1.onBellowsPumped();
       score += 10;
+      bellowsActivationCount += 1;
+      if (bellowsActivationCount % 3 === 0) {
+        conveyor.reverse();
+      }
     }
   } else {
     entity.activate();
@@ -108,6 +113,8 @@ function togglePause() {
 function restartGame() {
   elapsedTime = 0;
   score = 0;
+  bellowsActivationCount = 0;
+  conveyor.direction = 1;
   airPressureSystem.reset(24);
   airBladder.pressure = 0.7;
   forgeHearthLeft.temperature = 0.62;

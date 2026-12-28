@@ -1,17 +1,36 @@
-// Conveyor.js - Mechanical conveyor belt with animated slats
+// Conveyor.js - Mechanical conveyor belt with forward/reverse movement and cargo
 
 export class Conveyor {
-  constructor(x, y, width = 220, height = 26, speed = 45) {
+  constructor(x, y, width = 220, height = 26, speed = 48) {
     this.x = x;
     this.y = y;
     this.width = width;
     this.height = height;
     this.speed = speed;
+    this.direction = 1; // 1 = forward (right), -1 = reverse (left)
     this.offset = 0;
+
+    // Cargo items riding on the conveyor
+    this.items = [
+      { relX: -this.width * 0.25, size: 14 },
+      { relX: this.width * 0.15, size: 14 },
+    ];
+  }
+
+  reverse() {
+    this.direction *= -1;
   }
 
   update(dt) {
-    this.offset = (this.offset + this.speed * dt) % 24;
+    const step = this.speed * this.direction * dt;
+    this.offset = (((this.offset + step) % 24) + 24) % 24;
+
+    const halfSpan = this.width / 2 - 22;
+    for (const item of this.items) {
+      item.relX += step;
+      if (item.relX > halfSpan) item.relX = -halfSpan;
+      if (item.relX < -halfSpan) item.relX = halfSpan;
+    }
   }
 
   draw(ctx) {
@@ -40,12 +59,29 @@ export class Conveyor {
       ctx.stroke();
     }
 
+    // Direction chevron indicator
+    ctx.fillStyle = '#e0b370';
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(this.direction === 1 ? '>>>' : '<<<', this.x, this.y + 4);
+
     // End brass rollers
     for (const rx of [left + r, left + this.width - r]) {
       ctx.fillStyle = '#b08046';
       ctx.beginPath();
       ctx.arc(rx, this.y, r - 4, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Cargo items riding on top of the belt
+    for (const item of this.items) {
+      const ix = this.x + item.relX;
+      const iy = top - item.size / 2 - 1;
+      ctx.fillStyle = '#6b4c28';
+      ctx.strokeStyle = '#e0b370';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(ix - item.size / 2, iy - item.size / 2, item.size, item.size);
+      ctx.strokeRect(ix - item.size / 2, iy - item.size / 2, item.size, item.size);
     }
 
     ctx.restore();
