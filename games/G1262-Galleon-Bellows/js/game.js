@@ -1,4 +1,11 @@
-// G1262: Galleon Bellows - Canvas 2D Rendering System
+// G1262: Galleon Bellows - Canvas 2D Rendering System & Entity Showcase
+
+import { ShipEnvironment } from './entities/ShipEnvironment.js';
+import { AirBladder } from './entities/AirBladder.js';
+import { RiggingBellows } from './entities/RiggingBellows.js';
+import { ForgeHearth } from './entities/ForgeHearth.js';
+import { Conveyor } from './entities/Conveyor.js';
+import { CannonBallast } from './entities/CannonBallast.js';
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -9,7 +16,7 @@ const ctx = canvas.getContext('2d');
 let lastTimestamp = 0;
 let elapsedTime = 0;
 
-// Ambient underwater bubbles to verify smooth animation
+// Ambient underwater bubbles
 const bubbles = Array.from({ length: 18 }, (_, i) => ({
   x: (i * 57) % LOGICAL_WIDTH,
   y: (i * 43) % LOGICAL_HEIGHT,
@@ -17,6 +24,22 @@ const bubbles = Array.from({ length: 18 }, (_, i) => ({
   speed: 18 + (i % 5) * 8,
   drift: (i % 3) - 1,
 }));
+
+// Main game objects
+const shipEnv = new ShipEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+const airBladder = new AirBladder(170, 250, 96, 68, 0.7);
+const riggingBellows = new RiggingBellows(360, 250, 116, 74);
+const forgeHearth = new ForgeHearth(570, 250, 96, 86, 0.8);
+const conveyor = new Conveyor(780, 275, 210, 26, 48);
+const cannonBallast = new CannonBallast(480, 415, 340, 65);
+
+const dynamicEntities = [
+  airBladder,
+  riggingBellows,
+  forgeHearth,
+  conveyor,
+  cannonBallast,
+];
 
 function resizeCanvas() {
   const dpr = window.devicePixelRatio || 1;
@@ -31,25 +54,29 @@ function update(dt) {
   for (const b of bubbles) {
     b.y -= b.speed * dt;
     b.x += Math.sin(elapsedTime + b.y * 0.02) * 8 * dt + b.drift * 4 * dt;
-
-    if (b.y < -b.radius) {
-      b.y = LOGICAL_HEIGHT + b.radius;
-    }
+    if (b.y < -b.radius) b.y = LOGICAL_HEIGHT + b.radius;
     if (b.x < 0) b.x = LOGICAL_WIDTH;
     if (b.x > LOGICAL_WIDTH) b.x = 0;
+  }
+
+  for (const entity of dynamicEntities) {
+    entity.update(dt);
   }
 }
 
 function render() {
   ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-  // Subtle underwater depth gradient
+  // Underwater depth gradient
   const bg = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
   bg.addColorStop(0, '#0c2b3d');
   bg.addColorStop(0.65, '#071b29');
   bg.addColorStop(1, '#04101a');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+  // Ship interior & portholes
+  shipEnv.draw(ctx);
 
   // Ambient rising bubbles
   ctx.strokeStyle = 'rgba(157, 180, 192, 0.45)';
@@ -62,19 +89,10 @@ function render() {
     ctx.stroke();
   }
 
-  // Title & readiness indicator
-  ctx.fillStyle = '#e0b370';
-  ctx.font = 'bold 28px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('G1262: Galleon Bellows', LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 14);
-
-  ctx.fillStyle = '#9db4c0';
-  ctx.font = '15px system-ui, sans-serif';
-  ctx.fillText(
-    'Canvas 2D rendering system active — Press Start when gameplay is ready',
-    LOGICAL_WIDTH / 2,
-    LOGICAL_HEIGHT / 2 + 18
-  );
+  // Draw all main game objects
+  for (const entity of dynamicEntities) {
+    entity.draw(ctx);
+  }
 }
 
 function gameLoop(timestamp) {
@@ -82,7 +100,6 @@ function gameLoop(timestamp) {
     lastTimestamp = timestamp;
   }
 
-  // Clamp dt to avoid huge jumps when tab is inactive
   const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.1);
   lastTimestamp = timestamp;
 
