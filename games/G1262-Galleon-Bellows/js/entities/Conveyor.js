@@ -9,6 +9,7 @@ export class Conveyor {
     this.speed = speed;
     this.direction = 1; // 1 = forward (right), -1 = reverse (left)
     this.offset = 0;
+    this.reversalFlash = 0;
 
     // Cargo items riding on the conveyor
     this.items = [
@@ -19,9 +20,11 @@ export class Conveyor {
 
   reverse() {
     this.direction *= -1;
+    this.reversalFlash = 0.65;
   }
 
   update(dt) {
+    this.reversalFlash = Math.max(0, this.reversalFlash - dt);
     const step = this.speed * this.direction * dt;
     this.offset = (((this.offset + step) % 24) + 24) % 24;
 
@@ -42,12 +45,19 @@ export class Conveyor {
 
     // Belt body
     ctx.fillStyle = '#252f36';
-    ctx.strokeStyle = '#b08046';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = this.reversalFlash > 0 ? '#ffd166' : '#b08046';
+    ctx.lineWidth = this.reversalFlash > 0 ? 3.5 : 2;
     ctx.beginPath();
     ctx.roundRect(left, top, this.width, this.height, r);
     ctx.fill();
     ctx.stroke();
+
+    if (this.reversalFlash > 0) {
+      ctx.fillStyle = '#ffd166';
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('REVERSED!', this.x, top - 22);
+    }
 
     // Moving slats
     ctx.strokeStyle = '#5c717d';

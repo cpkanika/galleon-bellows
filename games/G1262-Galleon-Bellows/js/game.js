@@ -239,6 +239,13 @@ function render() {
 
   // Draw Level 1 tutorial overlay & completion progress
   level1.drawOverlay(ctx, LOGICAL_WIDTH);
+
+  // Draw bellows-to-conveyor reversal counter
+  const cycleCount = bellowsActivationCount % 3;
+  ctx.fillStyle = '#9db4c0';
+  ctx.font = '600 12px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`Conveyor Reversal: ${cycleCount} / 3 pumps`, conveyor.x, conveyor.y + 34);
 }
 
 function gameLoop(timestamp) {
