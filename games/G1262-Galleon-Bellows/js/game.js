@@ -173,6 +173,8 @@ function restartGame() {
   levelTransitionTimer = 0;
   conveyor.direction = 1;
   cannonBallast.speed = 65;
+  cannonBallast.x = cannonBallast.originX;
+  cannonBallast.direction = 1;
   hearthSystem.coolingRate = 0.035;
   airPressureSystem.reset(24);
   airBladder.pressure = 0.7;
@@ -373,4 +375,5 @@ function gameLoop(timestamp) {
 
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
+syncHud();
 requestAnimationFrame(gameLoop);
