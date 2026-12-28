@@ -8,6 +8,7 @@ import { Conveyor } from './entities/Conveyor.js';
 import { CannonBallast } from './entities/CannonBallast.js';
 import { InputHandler } from './systems/InputHandler.js';
 import { AirPressureSystem } from './systems/AirPressureSystem.js';
+import { HearthSystem } from './systems/HearthSystem.js';
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -34,16 +35,20 @@ const bubbles = Array.from({ length: 18 }, (_, i) => ({
 
 // Main game objects
 const shipEnv = new ShipEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
-const airBladder = new AirBladder(170, 250, 96, 68, 0.7);
-const riggingBellows = new RiggingBellows(360, 250, 116, 74);
-const forgeHearth = new ForgeHearth(570, 250, 96, 86, 0.8);
-const conveyor = new Conveyor(780, 275, 210, 26, 48);
+const airBladder = new AirBladder(160, 250, 96, 68, 0.7);
+const riggingBellows = new RiggingBellows(340, 250, 116, 74);
+const forgeHearthLeft = new ForgeHearth(510, 250, 88, 84, 0.72);
+const forgeHearthRight = new ForgeHearth(615, 250, 88, 84, 0.65);
+const conveyor = new Conveyor(795, 275, 195, 26, 48);
 const cannonBallast = new CannonBallast(480, 415, 340, 65);
+
+const hearthSystem = new HearthSystem([forgeHearthLeft, forgeHearthRight], 0.55, 0.85);
 
 const dynamicEntities = [
   airBladder,
   riggingBellows,
-  forgeHearth,
+  forgeHearthLeft,
+  forgeHearthRight,
   conveyor,
   cannonBallast,
 ];
@@ -61,9 +66,10 @@ function selectEntity(index) {
 
 function activateEntity(entity) {
   if (entity === riggingBellows) {
-    const generatedPsi = riggingBellows.activate(airBladder, forgeHearth);
+    const generatedPsi = riggingBellows.activate(airBladder, null);
     if (generatedPsi > 0) {
       airPressureSystem.addPressure(generatedPsi);
+      hearthSystem.supplyBurst(0.14);
     }
   } else {
     entity.activate();
@@ -109,15 +115,15 @@ function update(dt) {
     entity.update(dt);
   }
 
-  // Update air pressure system & hearth cooling
-  airPressureSystem.update(dt, forgeHearth);
-  forgeHearth.temperature = Math.max(0.1, forgeHearth.temperature - dt * 0.03);
+  // Update air pressure & linked hearth temperatures
+  airPressureSystem.update(dt, null);
+  hearthSystem.update(dt, airPressureSystem);
 
   // Sync HUD telemetry
   if (pressureDisplay) {
     pressureDisplay.textContent = `${airPressureSystem.getDisplayValue()} PSI`;
   }
-  const tempPercent = Math.round(forgeHearth.temperature * 100);
+  const tempPercent = Math.round(hearthSystem.getAverageTemperature() * 100);
   if (hearthTempBar) {
     hearthTempBar.style.width = `${tempPercent}%`;
   }
