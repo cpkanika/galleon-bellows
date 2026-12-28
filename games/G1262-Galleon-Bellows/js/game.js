@@ -21,8 +21,7 @@ const ctx = canvas.getContext('2d');
 
 let lastTimestamp = 0;
 let elapsedTime = 0;
-let isRunning = false;
-let isPaused = false;
+let gameState = 'start'; // 'start' | 'playing' | 'paused' | 'level_complete' | 'won' | 'lost'
 let score = 0;
 let bellowsActivationCount = 0;
 
@@ -86,7 +85,7 @@ function selectEntity(index) {
 }
 
 function activateEntity(entity) {
-  if (!isRunning || isPaused) return;
+  if (gameState !== 'playing') return;
 
   if (entity === riggingBellows) {
     const generatedPsi = riggingBellows.activate(airBladder, null);
@@ -137,20 +136,26 @@ function syncHud() {
 }
 
 function startGame() {
-  isRunning = true;
-  isPaused = false;
-  if (pauseBtn) pauseBtn.textContent = 'Pause';
-  syncHud();
+  if (gameState === 'start') {
+    gameState = 'playing';
+    if (pauseBtn) pauseBtn.textContent = 'Pause';
+    syncHud();
+  }
 }
 
 function togglePause() {
-  if (!isRunning) return;
-  isPaused = !isPaused;
-  if (pauseBtn) pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
+  if (gameState === 'playing') {
+    gameState = 'paused';
+    if (pauseBtn) pauseBtn.textContent = 'Resume';
+  } else if (gameState === 'paused') {
+    gameState = 'playing';
+    if (pauseBtn) pauseBtn.textContent = 'Pause';
+  }
 }
 
 function startLevel2() {
   currentLevel = level2;
+  gameState = 'playing';
   level2.reset();
   airPressureSystem.reset(20);
   airBladder.pressure = 0.65;
@@ -158,6 +163,7 @@ function startLevel2() {
   forgeHearthRight.temperature = 0.45;
   cannonBallast.speed = 95;
   hearthSystem.coolingRate = 0.048;
+  syncHud();
 }
 
 function restartGame() {
@@ -175,8 +181,7 @@ function restartGame() {
   level1.reset();
   level2.reset();
   currentLevel = level1;
-  isRunning = true;
-  isPaused = false;
+  gameState = 'playing';
   if (pauseBtn) pauseBtn.textContent = 'Pause';
   syncHud();
 }
@@ -187,7 +192,8 @@ restartBtn?.addEventListener('click', restartGame);
 
 new InputHandler(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT, {
   onCanvasClick(x, y) {
-    if (!isRunning) startGame();
+    if (gameState === 'start') startGame();
+    if (gameState !== 'playing') return;
     const clickedIndex = interactiveEntities.findIndex((entity) => entity.containsPoint(x, y));
     if (clickedIndex !== -1) {
       selectEntity(clickedIndex);
@@ -199,8 +205,10 @@ new InputHandler(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT, {
     selectEntity(next);
   },
   onActivateSelected() {
-    if (!isRunning) startGame();
-    activateEntity(interactiveEntities[selectedIndex]);
+    if (gameState === 'start') startGame();
+    if (gameState === 'playing') {
+      activateEntity(interactiveEntities[selectedIndex]);
+    }
   },
   onTogglePause: togglePause,
   onRestart: restartGame,
@@ -214,7 +222,15 @@ function resizeCanvas() {
 }
 
 function update(dt) {
-  if (!isRunning || isPaused) return;
+  if (gameState !== 'playing' && gameState !== 'level_complete') return;
+
+  if (gameState === 'level_complete') {
+    levelTransitionTimer -= dt;
+    if (levelTransitionTimer <= 0) {
+      startLevel2();
+    }
+    return;
+  }
 
   elapsedTime += dt;
 
@@ -244,18 +260,16 @@ function update(dt) {
     const justCompleted = level1.update(dt, hearthSystem);
     if (justCompleted) {
       score += 250;
+      gameState = 'level_complete';
       levelTransitionTimer = 1.5;
-    }
-    if (level1.completed && levelTransitionTimer > 0) {
-      levelTransitionTimer -= dt;
-      if (levelTransitionTimer <= 0) {
-        startLevel2();
-      }
     }
   } else {
     const result = level2.update(dt, hearthSystem);
     if (result === 'won') {
       score += 500;
+      gameState = 'won';
+    } else if (result === 'lost') {
+      gameState = 'lost';
     }
   }
 
@@ -302,6 +316,45 @@ function render() {
   ctx.font = '600 12px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(`Conveyor Reversal: ${cycleCount} / 3 pumps`, conveyor.x, conveyor.y + 34);
+
+  drawStateOverlay();
+}
+
+function drawStateOverlay() {
+  if (gameState === 'playing') return;
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(4, 16, 26, 0.72)';
+  ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#e0b370';
+  ctx.font = 'bold 32px system-ui, sans-serif';
+
+  let title = '';
+  let subtitle = '';
+  if (gameState === 'start') {
+    title = 'G1262: Galleon Bellows';
+    subtitle = 'Click Start or press Space to enter the sunken galleon';
+  } else if (gameState === 'paused') {
+    title = 'PAUSED';
+    subtitle = 'Press P or click Resume to continue';
+  } else if (gameState === 'level_complete') {
+    title = 'Level 1 Complete!';
+    subtitle = 'Advancing to Level 2: Abyssal Forge...';
+  } else if (gameState === 'won') {
+    title = 'VICTORY!';
+    subtitle = `Final Score: ${score} — Press R or Restart to play again`;
+  } else if (gameState === 'lost') {
+    title = 'DEFEAT';
+    subtitle = `${level2.loseReason} (Score: ${score}) — Press R or Restart`;
+  }
+
+  ctx.fillText(title, LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 14);
+  ctx.fillStyle = '#f4ebd9';
+  ctx.font = '16px system-ui, sans-serif';
+  ctx.fillText(subtitle, LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 22);
+  ctx.restore();
 }
 
 function gameLoop(timestamp) {
