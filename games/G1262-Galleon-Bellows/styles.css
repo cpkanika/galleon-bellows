@@ -1,3 +1,22 @@
+:root {
+  --abyss-deep: #04101a;
+  --abyss-mid: #082032;
+  --abyss-glow: #0e3a4c;
+  --wood-dark: #1b100b;
+  --wood-mid: #2c1a12;
+  --wood-light: #41271b;
+  --brass-dark: #6b4c28;
+  --brass-mid: #b08046;
+  --brass-light: #e0b370;
+  --iron-dark: #252f36;
+  --iron-pipe: #3f525e;
+  --ember-hot: #ff6b35;
+  --ember-warm: #f7b801;
+  --ember-core: #ffd166;
+  --text-main: #f4ebd9;
+  --text-muted: #9db4c0;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -5,30 +24,56 @@
 }
 
 body {
-  background-color: #0b192c;
-  color: #f4f1de;
-  font-family: system-ui, -apple-system, sans-serif;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(22, 90, 114, 0.35), transparent 45%),
+    radial-gradient(circle at 80% 85%, rgba(14, 58, 76, 0.4), transparent 50%),
+    linear-gradient(180deg, var(--abyss-mid) 0%, var(--abyss-deep) 100%);
+  color: var(--text-main);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   display: flex;
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  padding: 16px;
+  padding: 20px;
 }
 
+/* Dark wooden ship interior frame */
 #game-container {
   width: 100%;
-  max-width: 960px;
+  max-width: 980px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.12) 0px,
+      rgba(0, 0, 0, 0.12) 2px,
+      transparent 2px,
+      transparent 48px
+    ),
+    linear-gradient(180deg, var(--wood-light) 0%, var(--wood-mid) 45%, var(--wood-dark) 100%);
+  border: 3px solid var(--brass-dark);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.75),
+    inset 0 2px 0 rgba(224, 179, 112, 0.25),
+    inset 0 0 40px rgba(0, 0, 0, 0.65);
 }
 
+/* HUD Header */
 #hud-header {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, rgba(27, 16, 11, 0.85), rgba(16, 10, 7, 0.92));
+  border: 1px solid var(--brass-dark);
+  border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(224, 179, 112, 0.15);
 }
 
 .title-group {
@@ -40,102 +85,167 @@ body {
 
 #hud-header h1 {
   font-size: 1.35rem;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
+  color: var(--brass-light);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
 }
 
 .badge {
-  background-color: #16324f;
-  border: 1px solid #e0a96d;
-  color: #e0a96d;
-  padding: 4px 10px;
+  background: linear-gradient(180deg, #1b3644, #0f2029);
+  border: 1px solid var(--brass-mid);
+  color: var(--ember-core);
+  padding: 4px 12px;
   border-radius: 999px;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
+  letter-spacing: 0.03em;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.5);
 }
 
+/* Ancient metal machinery buttons */
 #controls {
   display: flex;
   gap: 8px;
 }
 
 .btn {
-  background-color: #16324f;
-  color: #f4f1de;
-  border: 1px solid #3d5a80;
+  background: linear-gradient(180deg, #3b4b54 0%, #243038 100%);
+  color: var(--text-main);
+  border: 1px solid #5c717d;
   border-radius: 6px;
-  padding: 8px 14px;
-  font-size: 0.9rem;
-  font-weight: 600;
+  padding: 8px 16px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  box-shadow:
+    0 3px 0 #141c21,
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  transition: transform 0.1s ease, filter 0.15s ease, border-color 0.15s ease;
 }
 
 .btn:hover {
-  background-color: #1f446b;
-  border-color: #e0a96d;
+  filter: brightness(1.12);
+  border-color: var(--brass-light);
+}
+
+.btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #141c21;
 }
 
 .btn-primary {
-  background-color: #e0a96d;
-  color: #0b192c;
-  border-color: #e0a96d;
+  background: linear-gradient(180deg, var(--brass-light) 0%, var(--brass-mid) 100%);
+  color: #1b100b;
+  border-color: #f3d299;
+  box-shadow:
+    0 3px 0 #593b19,
+    0 0 12px rgba(247, 184, 1, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .btn-primary:hover {
-  background-color: #ecc08b;
+  filter: brightness(1.08);
 }
 
+/* Air bladders, pipes & telemetry HUD */
 #telemetry-bar {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 10px;
 }
 
 .stat-card {
-  background-color: #11253c;
-  border: 1px solid #26466d;
-  border-radius: 6px;
-  padding: 8px 12px;
+  position: relative;
+  background: linear-gradient(180deg, var(--iron-dark) 0%, #161d22 100%);
+  border: 2px solid var(--iron-pipe);
+  border-radius: 8px;
+  padding: 10px 14px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.65),
+    0 2px 4px rgba(0, 0, 0, 0.4);
 }
 
 .stat-label {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #98b4d4;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  font-weight: 600;
 }
 
 .stat-value {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 700;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Glowing furnace hearth indicator */
+.hearth-card {
+  border-color: var(--brass-dark);
+  box-shadow:
+    inset 0 0 14px rgba(255, 107, 53, 0.15),
+    0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
 .hearth-meter {
   width: 100%;
-  height: 8px;
-  background-color: #0b192c;
-  border-radius: 4px;
+  height: 10px;
+  background-color: #0d1114;
+  border-radius: 999px;
   overflow: hidden;
-  border: 1px solid #26466d;
+  border: 1px solid var(--brass-dark);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
 .hearth-fill {
   height: 100%;
-  background: linear-gradient(90deg, #e07a5f, #f2cc8f);
+  background: linear-gradient(90deg, #d62828 0%, var(--ember-hot) 50%, var(--ember-warm) 100%);
+  box-shadow: 0 0 10px var(--ember-hot);
+  transition: width 0.2s ease;
 }
 
+/* Main game canvas viewport */
 #canvas-wrapper {
   width: 100%;
+  padding: 6px;
+  background: linear-gradient(180deg, var(--iron-pipe), var(--iron-dark));
+  border: 2px solid var(--brass-dark);
+  border-radius: 10px;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.75);
 }
 
 #game-canvas {
-  background: linear-gradient(180deg, #16324f 0%, #1d4e89 65%, #0f2c59 100%);
-  border: 2px solid #e0a96d;
+  background:
+    radial-gradient(circle at 50% 20%, rgba(28, 101, 128, 0.35), transparent 65%),
+    linear-gradient(180deg, #0c2b3d 0%, #071b29 65%, #04101a 100%);
+  border: 1px solid rgba(224, 179, 112, 0.35);
   border-radius: 6px;
   display: block;
   width: 100%;
   height: auto;
+}
+
+@media (max-width: 600px) {
+  #game-container {
+    padding: 12px;
+  }
+
+  #hud-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  #controls {
+    width: 100%;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 8px 10px;
+  }
 }
