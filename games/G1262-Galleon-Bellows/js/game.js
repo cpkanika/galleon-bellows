@@ -7,6 +7,7 @@ import { ForgeHearth } from './entities/ForgeHearth.js';
 import { Conveyor } from './entities/Conveyor.js';
 import { CannonBallast } from './entities/CannonBallast.js';
 import { InputHandler } from './systems/InputHandler.js';
+import { AirPressureSystem } from './systems/AirPressureSystem.js';
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -16,7 +17,7 @@ const ctx = canvas.getContext('2d');
 
 let lastTimestamp = 0;
 let elapsedTime = 0;
-let airPressurePsi = 24;
+const airPressureSystem = new AirPressureSystem(24, 0, 100);
 
 const pressureDisplay = document.getElementById('pressure-display');
 const hearthTempBar = document.getElementById('hearth-temp-bar');
@@ -62,7 +63,7 @@ function activateEntity(entity) {
   if (entity === riggingBellows) {
     const generatedPsi = riggingBellows.activate(airBladder, forgeHearth);
     if (generatedPsi > 0) {
-      airPressurePsi = Math.min(100, airPressurePsi + generatedPsi);
+      airPressureSystem.addPressure(generatedPsi);
     }
   } else {
     entity.activate();
@@ -108,13 +109,13 @@ function update(dt) {
     entity.update(dt);
   }
 
-  // Natural pressure bleed & hearth cooling
-  airPressurePsi = Math.max(0, airPressurePsi - dt * 2.5);
+  // Update air pressure system & hearth cooling
+  airPressureSystem.update(dt, forgeHearth);
   forgeHearth.temperature = Math.max(0.1, forgeHearth.temperature - dt * 0.03);
 
   // Sync HUD telemetry
   if (pressureDisplay) {
-    pressureDisplay.textContent = `${Math.round(airPressurePsi)} PSI`;
+    pressureDisplay.textContent = `${airPressureSystem.getDisplayValue()} PSI`;
   }
   const tempPercent = Math.round(forgeHearth.temperature * 100);
   if (hearthTempBar) {
