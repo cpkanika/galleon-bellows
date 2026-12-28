@@ -39,6 +39,8 @@ const hearthTempDisplay = document.getElementById('hearth-temp-display');
 const scoreDisplay = document.getElementById('score-display');
 const timerDisplay = document.getElementById('timer-display');
 const levelDisplay = document.getElementById('level-display');
+const bellowsCountDisplay = document.getElementById('bellows-count-display');
+const conveyorDirDisplay = document.getElementById('conveyor-dir-display');
 const startBtn = document.getElementById('start-btn');
 const pauseBtn = document.getElementById('pause-btn');
 const restartBtn = document.getElementById('restart-btn');
@@ -104,10 +106,41 @@ function activateEntity(entity) {
   }
 }
 
+function syncHud() {
+  if (levelDisplay) levelDisplay.textContent = currentLevel.name;
+  if (scoreDisplay) scoreDisplay.textContent = `${score}`;
+  if (timerDisplay) {
+    const displaySeconds =
+      currentLevel === level2 ? Math.ceil(level2.timeRemaining) : Math.floor(elapsedTime);
+    const mins = String(Math.floor(displaySeconds / 60)).padStart(2, '0');
+    const secs = String(displaySeconds % 60)).padStart(2, '0');
+    timerDisplay.textContent = `${mins}:${secs}`;
+  }
+  if (pressureDisplay) {
+    pressureDisplay.textContent = `${airPressureSystem.getDisplayValue()} PSI`;
+  }
+  const tempPercent = Math.round(hearthSystem.getAverageTemperature() * 100);
+  if (hearthTempBar) {
+    hearthTempBar.style.width = `${tempPercent}%`;
+  }
+  if (hearthTempDisplay) {
+    const tL = Math.round(forgeHearthLeft.temperature * 100);
+    const tR = Math.round(forgeHearthRight.temperature * 100);
+    hearthTempDisplay.textContent = `${tL}°C / ${tR}°C`;
+  }
+  if (bellowsCountDisplay) {
+    bellowsCountDisplay.textContent = `${bellowsActivationCount}`;
+  }
+  if (conveyorDirDisplay) {
+    conveyorDirDisplay.textContent = conveyor.direction === 1 ? 'Forward >>>' : 'Reverse <<<';
+  }
+}
+
 function startGame() {
   isRunning = true;
   isPaused = false;
   if (pauseBtn) pauseBtn.textContent = 'Pause';
+  syncHud();
 }
 
 function togglePause() {
@@ -145,6 +178,7 @@ function restartGame() {
   isRunning = true;
   isPaused = false;
   if (pauseBtn) pauseBtn.textContent = 'Pause';
+  syncHud();
 }
 
 startBtn?.addEventListener('click', startGame);
@@ -226,25 +260,7 @@ function update(dt) {
   }
 
   // Sync HUD telemetry
-  if (levelDisplay) levelDisplay.textContent = currentLevel.name;
-  if (scoreDisplay) scoreDisplay.textContent = `${score}`;
-  if (timerDisplay) {
-    const displaySeconds =
-      currentLevel === level2 ? Math.ceil(level2.timeRemaining) : Math.floor(elapsedTime);
-    const mins = String(Math.floor(displaySeconds / 60)).padStart(2, '0');
-    const secs = String(displaySeconds % 60).padStart(2, '0');
-    timerDisplay.textContent = `${mins}:${secs}`;
-  }
-  if (pressureDisplay) {
-    pressureDisplay.textContent = `${airPressureSystem.getDisplayValue()} PSI`;
-  }
-  const tempPercent = Math.round(hearthSystem.getAverageTemperature() * 100);
-  if (hearthTempBar) {
-    hearthTempBar.style.width = `${tempPercent}%`;
-  }
-  if (hearthTempDisplay) {
-    hearthTempDisplay.textContent = `${tempPercent}°C`;
-  }
+  syncHud();
 }
 
 function render() {
